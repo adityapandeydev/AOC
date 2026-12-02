@@ -1,3 +1,4 @@
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::env;
 use std::error::Error;
@@ -28,18 +29,35 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("expected at least three distinct numbers".into());
     }
 
+    let most_common = rank_three(&frequencies, |left, right| right.cmp(&left));
+    print_result(most_common)?;
+
+    let least_common = rank_three(&frequencies, |left, right| left.cmp(&right));
+    println!("\nLeast common");
+    print_result(least_common)
+}
+
+fn rank_three(
+    frequencies: &HashMap<i64, usize>,
+    compare_counts: impl Fn(usize, usize) -> Ordering,
+) -> [(i64, usize); 3] {
     let mut top = [(0, 0); 3];
-    for (number, count) in frequencies {
+    for (&number, &count) in frequencies {
         for index in 0..top.len() {
             let (ranked_number, ranked_count) = top[index];
-            if count > ranked_count || (count == ranked_count && number < ranked_number) {
+            let order =
+                compare_counts(count, ranked_count).then_with(|| number.cmp(&ranked_number));
+            if ranked_count == 0 || order.is_lt() {
                 top[index..].rotate_right(1);
                 top[index] = (number, count);
                 break;
             }
         }
     }
+    top
+}
 
+fn print_result(top: [(i64, usize); 3]) -> Result<(), Box<dyn Error>> {
     let [first, second, third] = top.map(|(number, _)| i128::from(number));
     let product = (first * second)
         .checked_mul(third)
