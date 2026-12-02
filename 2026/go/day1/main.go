@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"fmt"
 	"math/big"
 	"os"
@@ -41,17 +42,34 @@ func solve(path string) error {
 		return fmt.Errorf("expected at least three distinct numbers")
 	}
 
+	mostCommon := rankThree(frequencies, func(left, right int) int {
+		return cmp.Compare(right, left)
+	})
+	if err := printResult(mostCommon); err != nil {
+		return err
+	}
+
+	leastCommon := rankThree(frequencies, cmp.Compare[int])
+	fmt.Println("\nLeast common")
+	return printResult(leastCommon)
+}
+
+func rankThree(frequencies map[int64]int, compareCounts func(int, int) int) [3]frequency {
 	var top [3]frequency
 	for number, count := range frequencies {
 		for index, ranked := range top {
-			if count > ranked.count || (count == ranked.count && number < ranked.number) {
+			order := compareCounts(count, ranked.count)
+			if ranked.count == 0 || order < 0 || (order == 0 && number < ranked.number) {
 				copy(top[index+1:], top[index:])
 				top[index] = frequency{number: number, count: count}
 				break
 			}
 		}
 	}
+	return top
+}
 
+func printResult(top [3]frequency) error {
 	product := big.NewInt(1)
 	for _, ranked := range top {
 		product.Mul(product, big.NewInt(ranked.number))
