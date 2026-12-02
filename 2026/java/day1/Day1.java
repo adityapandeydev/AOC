@@ -43,13 +43,22 @@ public class Day1 {
             throw new IllegalArgumentException("expected at least three distinct numbers");
         }
 
+        Frequency[] mostCommon = rankThree(frequencies, false);
+        printResult(mostCommon);
+
+        Frequency[] leastCommon = rankThree(frequencies, true);
+        System.out.println("\nLeast common");
+        printResult(leastCommon);
+    }
+
+    private static Frequency[] rankThree(Map<Long, Long> frequencies, boolean leastFirst) {
         Frequency[] top = new Frequency[3];
         for (var entry : frequencies.entrySet()) {
             long number = entry.getKey();
             long count = entry.getValue();
             for (int index = 0; index < top.length; index++) {
                 Frequency ranked = top[index];
-                if (ranked == null || count > ranked.count()
+                if (ranked == null || (leastFirst ? count < ranked.count() : count > ranked.count())
                         || (count == ranked.count() && number < ranked.number())) {
                     System.arraycopy(top, index, top, index + 1, top.length - index - 1);
                     top[index] = new Frequency(number, count);
@@ -57,7 +66,10 @@ public class Day1 {
                 }
             }
         }
+        return top;
+    }
 
+    private static void printResult(Frequency[] top) {
         BigInteger product = BigInteger.ONE;
         for (Frequency ranked : top) {
             product = product.multiply(BigInteger.valueOf(ranked.number()));
